@@ -9,12 +9,14 @@ import { userModel } from '../../models/userModel';
 import bcrypt from 'bcrypt';
 import { IUser } from '../../models/userModel';
 import { HydratedDocument } from 'mongoose';
+import chatRouter from '../chatModule/chat.controller';
 declare module "express-serve-static-core" {
   interface Request {
     user?: IUser & { _id: string }; 
   }
 }
 const router = Router()
+router.use(":/userId/chat", chatRouter)
 const user=new Userservices()
 router.post('/signup',validation(SignupSchema ), user.signup.bind(user))
 router.post('/login',validation(loginSchema ), user.login)
@@ -39,5 +41,6 @@ router.post('/confirm-login', validation(confirmLoginSchema), user.confirmLogin)
 router.patch("/update-basic-info",auth(),user.updateBasicInfo);
 router.patch("/update-email", auth(), user.updateEmail);
 router.post("/send-email", auth(), user.sendTaggedEmail);
-
+router.post("/send-freind-request", auth(), user.sendFriendReq);
+router.get("/profile",auth(),user.profile)
 export default router

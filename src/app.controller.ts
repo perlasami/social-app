@@ -9,8 +9,12 @@ import { pipeline } from "stream";
 import { createGetPresignedUrl, deleteFile, deleteFiles, getFile } from "./utils/multer/s3.services";
 import { UserEvents } from "./utils/Email/emailEvents";
 import { UserRepo } from "./DB/user.repo";
-import { userModel } from "./models/userModel";
-
+import { IUser, userModel } from "./models/userModel";
+import { Server, Socket } from "socket.io";
+import cors from "cors"
+import { decodeToken, tokenTypeEnum } from "./middleware/auth.middleware";
+import { HydratedDocument } from "mongoose";
+import { initialize } from "./modules/gateway/gateway";
 const createS3WriteStreamPipe=promisify(pipeline)
 
 dotenv.config({
@@ -23,6 +27,7 @@ const app: Express = express();
 export const bootstrap = async () => {
     const port = process.env.PORT || "3000";
     await ConnectDB()
+    app.use(cors())
 
     
     app.use(express.json());
@@ -116,7 +121,10 @@ const test = async () => {
 };
 
     
-    app.listen(port, () => {
+       const httpServer= app.listen(port, () => {
         console.log("server running on port", port);
     });
+
+    initialize(httpServer)
+
 };

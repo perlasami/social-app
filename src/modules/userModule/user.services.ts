@@ -16,7 +16,7 @@ import { nanoid } from "nanoid";
 import { decodeToken } from "../../middleware/auth.middleware";
 import { tokenTypeEnum } from "../../middleware/auth.middleware";
 import { createPresignedUrl, uploadFile, uploadMultipleFile } from "../../utils/multer/s3.services";
-
+import { FriendRequestModel } from "../../models/freindRequest";
 
 export type confirmemailDTO=z.infer<typeof confirmemailSchema>
 export type resendOtpDTO=z.infer<typeof resendOtp>
@@ -427,6 +427,8 @@ private generateTokens(user: HydratedDocument<IUser>, res: Response) {
     jwtid: jti,
     expiresIn: "7d",
   });
+  console.log("✅ Access Token:", accessToken);
+  console.log("🔁 Refresh Token:", refreshToken);
   return successHandler({ res, data: { accessToken, refreshToken } });
 }
 
@@ -552,9 +554,65 @@ sendTaggedEmail = async (req: AuthenticatedRequest, res: Response) => {
     });
   }
 };
+ private FriendRequestModel = FriendRequestModel;
+
+sendFriendReq = async (req: Request, res: Response): Promise<Response> => {
+  const authUser: HydratedDocument<IUser> = res.locals.user;
+  const { to } = req.body;
+
+  if (authUser._id.toString() === to) {
+    throw new ApplicationException("you can't send friend request to your self", 400);
+  }
+
+  const friend = await this.userModel.findById({
+    id: to
+  });
+
+  if (!friend) {
+    throw new NotFoundException('user not found');
+  }
+
+  const isFriendRequestExist = await this.FriendRequestModel.findOne({
+    filter: {
+      $or: [
+        { to: authUser._id, from: to },
+        { to: to, from: authUser._id }
+      ]
+    }
+  });
+
+  if (isFriendRequestExist) {
+    throw new ApplicationException('already friends', 400);
+  }
+
+  const request = await this.FriendRequestModel.create({
+    data: {
+      from: authUser._id,
+      to
+    }
+  });
+
+  if (!request) {
+    throw new ApplicationException('failed to send friend request', 500);
+  }
+
+  return successHandler({ res, data: request });
+};
 
 
+profile = async (req: Request, res: Response) => {
+  const userId = res.locals.user_id;
 
+  const user = await this.userModel.findById({
+    id: userId, options: {
+      populate: "friends"
+    }
+  })
+  if (!user) {
+    throw new NotFoundException('user not found')
+  }
+  return successHandler({ res, data: user })
+};
 
 
 
