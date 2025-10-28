@@ -3,7 +3,7 @@ import { ApplicationException, expiredOtpException, invalidCredentials, invalidO
 import { SignupSchema, LoginSchema, confirmemailSchema, resendOtp, forgetPasswordSchema } from "./user.validation";
 import { DBRepo } from "../../DB/DBRepo";
 import { IUser, userModel } from "../../models/userModel";
-import { HydratedDocument } from "mongoose";
+import { HydratedDocument, Types } from "mongoose";
 import { UserRepo } from "../../DB/user.repo";
 import { compareHash, createHash } from "../../utils/hash";
 import { createOtp } from "../../utils/Email/createOTP";
@@ -17,6 +17,7 @@ import { decodeToken } from "../../middleware/auth.middleware";
 import { tokenTypeEnum } from "../../middleware/auth.middleware";
 import { createPresignedUrl, uploadFile, uploadMultipleFile } from "../../utils/multer/s3.services";
 import { FriendRequestModel } from "../../models/freindRequest";
+import { ChatRepo } from "../chatModule/chat.repo";
 
 export type confirmemailDTO=z.infer<typeof confirmemailSchema>
 export type resendOtpDTO=z.infer<typeof resendOtp>
@@ -44,6 +45,7 @@ interface Iuserservices {
 
 export class Userservices implements Iuserservices {
     private userModel=new UserRepo()
+    private chatModel=new ChatRepo()
     constructor(){}
     async signup(req: Request, res: Response, next: NextFunction): Promise<Response> {
     const { email, password, firstName, lastName } = req.body;
@@ -608,11 +610,24 @@ profile = async (req: Request, res: Response) => {
       populate: "friends"
     }
   })
+ 
   if (!user) {
-    throw new NotFoundException('user not found')
+  throw new NotFoundException('user not found');
+}
+const groups = await this.chatModel.find({
+  filter: {
+    participants: {
+      $in: [user._id as Types.ObjectId]
+    },
+    group: {
+      $exist: true
+    }
   }
-  return successHandler({ res, data: user })
+});
+  return successHandler({ res, data: {user,groups} })
 };
+
+
 
 
 

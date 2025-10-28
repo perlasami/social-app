@@ -39,4 +39,69 @@ export class ChatSocketServices {
       socket.emit('customError', error);
     }
   };
+
+  joinRoom = async (socket: AuthenticatedSocket, roomId: string) => {
+  try {
+    const group = await this.chatModel.findOne({
+      filter: {
+        roomId,
+        participants: {
+          $in: socket.user?._id
+        },
+        group: {
+          $exists: true
+        }
+      }
+    });
+
+    if (!group) {
+      throw new NotFoundException('group not found');
+    }
+
+    socket.join(group.roomId as string);
+  } catch (error) {
+    socket.emit('customError', error);
+  }
+}
+
+sendGroupeMessage = async (socket: AuthenticatedSocket, data: { content: string, groupId: string }) => {
+  try {
+    const createdBy = socket.user?._id;
+    const group = await this.chatModel.findOne({
+      filter: {
+        _id: data.groupId,
+        participants: {
+          $in: socket.user?._id
+        },
+        group: {
+          $exists: true
+        }
+      }
+    });
+
+    if (!group) {
+      throw new NotFoundException('group not found');
+    }
+
+    await group.updateOne({
+      $push: {
+        message: {
+          content: data.content,
+          createdBy
+        }
+      }
+    });
+
+    socket.emit('successMessage', data.content);
+    socket.to(group.roomId as string).emit('newMessage', {
+      content: data.content,
+      from: socket.user,
+      groupId: group._id
+    });
+  } catch (error) {
+    socket.emit('customError', error);
+  }
+}
+
+
 }

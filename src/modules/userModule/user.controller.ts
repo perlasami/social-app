@@ -16,7 +16,8 @@ declare module "express-serve-static-core" {
   }
 }
 const router = Router()
-router.use(":/userId/chat", chatRouter)
+//router.use("/:userId/chat", chatRouter)
+
 const user=new Userservices()
 router.post('/signup',validation(SignupSchema ), user.signup.bind(user))
 router.post('/login',validation(loginSchema ), user.login)

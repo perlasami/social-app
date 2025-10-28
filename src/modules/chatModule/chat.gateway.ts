@@ -9,5 +9,8 @@ export class ChatGateway {
 
   register = (socket: AuthenticatedSocket) => {
     this.chatEvent.sendMessage(socket);
+    this.chatEvent.joinRoom(socket);
+    this.chatEvent.sendGroupeMessage(socket, { content: "", groupId: "" });
   };
+
 }
